@@ -1,0 +1,17 @@
+name: Weekly Slack Reminder
+
+on:
+  schedule:
+    # Every Friday at 2:00 PM IST (08:30 UTC)
+    - cron: "30 8 * * 5"
+
+  workflow_dispatch:
+
+jobs:
+  send-reminder:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Send reminder to Slack
+        run: |
+          echo "We'll add the Slack message code in the next step."
