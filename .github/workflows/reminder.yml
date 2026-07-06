@@ -4,7 +4,6 @@ on:
   schedule:
     # Every Friday at 2:00 PM IST (08:30 UTC)
     - cron: "30 8 * * 5"
-
   workflow_dispatch:
 
 jobs:
@@ -12,6 +11,73 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Send reminder to Slack
-        run: |
-          echo "We'll add the Slack message code in the next step."
+      - name: Send Slack Reminder
+        uses: actions/github-script@v7
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+        with:
+          script: |
+            const now = new Date();
+
+            // Format date in IST
+            const formatDate = (date) =>
+              date.toLocaleDateString("en-GB", {
+                day: "numeric",
+                month: "short",
+                timeZone: "Asia/Kolkata"
+              });
+
+            // Previous Saturday
+            const start = new Date(now);
+            start.setUTCDate(now.getUTCDate() - 6);
+
+            const message = `📊 *Weekly Revenue Data Request*
+
+*Week:* ${formatDate(start)} to ${formatDate(now)}
+
+<@U08QV46V2JJ> please share the revenue data for this week.
+
+*Please confirm HTM data*
+• <@U0515TL0HD0>
+• <@U052LJYN9CP>
+
+*CC*
+• <@U03H3TS1GS0>
+• <@U024F18ESNS>
+• <@U0259KW6XAM>`;
+
+            const response = await fetch("https://slack.com/api/chat.postMessage", {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${process.env.SLACK_BOT_TOKEN}`,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                channel: process.env.CHANNEL_ID,
+                text: message,
+                mrkdwn: true
+              })
+            });
+
+            const result = await response.json();
+
+            if (!result.ok) {
+              core.setFailed(JSON.stringify(result));
+              return;
+            }
+
+            await fetch("https://slack.com/api/chat.postMessage", {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${process.env.SLACK_BOT_TOKEN}`,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                channel: process.env.CHANNEL_ID,
+                thread_ts: result.ts,
+                text: "👇 Please reply in this thread."
+              })
+            });
+
+            console.log("Slack reminder sent successfully.");
